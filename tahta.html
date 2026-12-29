@@ -1,37 +1,3 @@
 <!doctype html>
-<html lang="tr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Köftepocalypse (Akıllı Tahta)</title>
-<style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#ccc;font:700 16px "Segoe UI",Arial,sans-serif;user-select:none;-webkit-user-select:none}
-  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
-  iframe{border:0;display:block;background:#000;flex:none}
-  #boy{display:flex;gap:8px;align-items:center;flex:none;height:44px}
-  button{font:inherit;color:#fff;background:#222;border:1px solid #555;border-radius:8px;padding:9px 18px;cursor:pointer;touch-action:manipulation}
-  button.on{background:#e63b3b;border-color:#e63b3b}
-</style>
-</head>
-<body>
-<iframe id="oyun" allow="autoplay" title="Köftepocalypse"></iframe>
-<div id="boy">EKRAN: <button>KÜÇÜK</button><button>ORTA</button><button>BÜYÜK</button></div>
-<script>
-  // Oyun sabit boylu bir pencerede çalışır: tahtanın ekranı ne kadar büyük olursa olsun yük artmaz.
-  var W = [960, 1280, 1600], boy = 0, f = document.getElementById('oyun'), b = document.querySelectorAll('#boy button'), t = 0;
-  try { boy = Math.max(0, Math.min(2, +localStorage.getItem('kofte_boy') || 0)); } catch (e) {}
-  function yerlestir() {
-    var k = Math.max(1, (window.devicePixelRatio || 1) * .75); // 4K tahtada gerçek nokta sayısı da sınırlı kalır
-    var w = Math.floor(Math.min(W[boy] / k, innerWidth, Math.max(200, innerHeight - 60) * 16 / 9));
-    f.style.width = w + 'px'; f.style.height = Math.floor(w * 9 / 16) + 'px';
-    for (var i = 0; i < b.length; i++) b[i].className = i === boy ? 'on' : '';
-  }
-  function sec(i) { boy = i; try { localStorage.setItem('kofte_boy', i); } catch (e) {} yerlestir(); try { f.contentWindow.focus(); } catch (e) {} }
-  window.kucult = function () { if (boy < 1) return false; sec(boy - 1); return true; }; // oyun yavaşlayınca kendisi çağırır
-  for (var i = 0; i < b.length; i++) (function (i) { b[i].onclick = function () { sec(i); }; })(i);
-  addEventListener('resize', function () { clearTimeout(t); t = setTimeout(yerlestir, 250); });
-  f.onload = function () { try { f.contentWindow.focus(); } catch (e) {} };
-  yerlestir(); f.src = 'tahta-oyun.html';
-</script>
-</body>
-</html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Köftepocalypse</title><meta http-equiv="refresh" content="0; url=koftepocalypse-tahta.html"><script>location.replace('koftepocalypse-tahta.html')</script></head>
+<body style="background:#000"><a style="color:#fff" href="koftepocalypse-tahta.html">Oyunu aç</a></body></html>
