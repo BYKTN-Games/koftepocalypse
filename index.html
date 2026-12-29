@@ -55390,6 +55390,74 @@ function carBody(g, color, wreck = false) {
   box(.8, .14, .05, M.plastic, 0, .6, 2.15, { parent: g }); box(1.86, .16, .14, M.plastic, 0, .33, 2.1, { parent: g }); box(1.86, .16, .14, M.plastic, 0, .33, -2.1, { parent: g });
   box(.5, .11, .02, M.white, 0, .38, 2.18, { parent: g, cast: false }); box(.5, .11, .02, M.white, 0, .55, -2.17, { parent: g, cast: false });
 }
+// --- BMW E60 M5 (1. bölüm) --- ön taraf +z, boy 4.85, parçalar malzemeye göre birleştirilir
+let e60G = null;
+function e60Parts() {
+  if (e60G) return e60G;
+  const L0 = {}, put = (k, ...g) => (L0[k] ||= []).push(...g);
+  const side = (f, w, b) => { const s = new THREE.Shape(); f(s); const g = new THREE.ExtrudeGeometry(s, { depth: w - b * 2, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 4, curveSegments: 14 }); g.translate(0, 0, -(w - b * 2) / 2); g.rotateY(-PI / 2); return g; };
+  const taper = g => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 - Math.max(0, p.getY(i) - .93) * .42)); g.computeVertexNormals(); return g; };
+  const bx = (k, w, h, d, x, y, z, o = {}) => { for (const s of o.two ? [-1, 1] : [1]) { const g = Math.min(w, h, d) > .03 ? bevelGeo(w, h, d, 1, Math.min(w, h, d) * .25) : new THREE.BoxGeometry(w, h, d); if (o.rx) g.rotateX(o.rx); if (o.rz) g.rotateZ(o.rz * s); if (o.ry) g.rotateY(o.ry * s); g.translate(x * s, y, z); put(k, g); } };
+  const rr = (S0, x, y, w, h, r) => { S0.moveTo(x + r, y); S0.lineTo(x + w - r, y); S0.quadraticCurveTo(x + w, y, x + w, y + r); S0.lineTo(x + w, y + h - r); S0.quadraticCurveTo(x + w, y + h, x + w - r, y + h); S0.lineTo(x + r, y + h); S0.quadraticCurveTo(x, y + h, x, y + h - r); S0.lineTo(x, y + r); S0.quadraticCurveTo(x, y, x + r, y); return S0; };
+  // gövde
+  put('paint', side(s => { s.moveTo(-2.42, .42); s.lineTo(-2.26, .3); s.lineTo(-1.87, .27); s.absarc(-1.445, .33, .425, PI, 0, true); s.lineTo(1.02, .25); s.absarc(1.445, .33, .425, PI, 0, true); s.lineTo(2.28, .25); s.lineTo(2.42, .35); s.lineTo(2.43, .68); s.quadraticCurveTo(2.41, .79, 2.15, .83); s.quadraticCurveTo(1.6, .92, 1.02, .95); s.lineTo(-1.5, .99); s.quadraticCurveTo(-2.1, 1.03, -2.36, 1.02); s.lineTo(-2.42, .92); }, 1.86, .08));
+  put('glass', taper(side(s => { s.moveTo(1.08, .92); s.quadraticCurveTo(.6, 1.24, .2, 1.39); s.quadraticCurveTo(-.3, 1.43, -.78, 1.39); s.quadraticCurveTo(-1.25, 1.22, -1.7, .95); }, 1.62, .04)));
+  put('paint', taper(side(s => { s.moveTo(.3, 1.365); s.lineTo(.16, 1.43); s.quadraticCurveTo(-.3, 1.485, -.8, 1.42); s.lineTo(-.95, 1.36); s.lineTo(-.75, 1.37); s.lineTo(.1, 1.375); }, 1.65, .02)));
+  for (const q of [-1, 1]) { // arka direk (yanlarda) ve orta direk
+    for (const [k, pts] of [['paint', [[-1.2, .94], [-.93, 1.385], [-.74, 1.4], [-1.3, 1.2], [-1.76, .94]]], ['black', [[-.2, .94], [-.24, 1.39], [-.32, 1.39], [-.3, .94]]]]) { const g = side(s => { s.moveTo(...pts[0]); pts.slice(1).forEach(p => s.lineTo(...p)); }, .1, .008); g.translate(q * .775, 0, 0); put(k, taper(g)); }
+  }
+  // kaput çizgileri, kapı aralıkları, omuz çizgisi, marşpiyel, ayna, kapı kolu
+  bx('paint', .07, .025, 1.05, .4, .895, 1.6, { two: true, rx: .11, ry: -.14 });
+  for (const z of [.9, -.22, -1.14]) bx('black', .006, .55, .01, .929, .64, z, { two: true });
+  bx('black', .006, .01, 3.5, .931, .8, -.3, { two: true }); bx('black', .04, .07, 1.95, .915, .25, 0, { two: true });
+  bx('paint', .19, .11, .1, .98, 1.0, .68, { two: true }); bx('chrome', .02, .025, .17, .935, .84, -.06, { two: true }); bx('chrome', .02, .025, .17, .935, .84, -1.0, { two: true });
+  // ön: küçük yatık böbrekler, kaş gibi kalkan farlar, melek gözler
+  for (const s of [-1, 1]) {
+    const x0 = s > 0 ? .02 : -.23, f = rr(new THREE.Shape(), x0, .55, .21, .15, .05); f.holes.push(rr(new THREE.Path(), x0 + .02, .57, .17, .11, .035));
+    const g = new THREE.ExtrudeGeometry(f, { depth: .02, bevelEnabled: true, bevelThickness: .006, bevelSize: .004, bevelSegments: 2, curveSegments: 6 }); g.translate(0, 0, 2.43); put('chrome', g);
+    const q = new THREE.ShapeGeometry(rr(new THREE.Shape(), x0 + .015, .565, .18, .12, .035)); q.translate(0, 0, 2.436); put('black', q);
+    for (let i = 0; i < 6; i++) bx('dark', .007, .105, .012, x0 + .035 + i * .028, .625, 2.44);
+    // far camı: içten dışa yükselir
+    const h = new THREE.Shape(); h.moveTo(.3, .57); h.lineTo(.3, .67); h.quadraticCurveTo(.6, .72, .9, .775); h.quadraticCurveTo(.92, .7, .86, .6); h.quadraticCurveTo(.6, .55, .3, .57);
+    const e = new THREE.ExtrudeGeometry(h, { depth: .03, bevelEnabled: false, curveSegments: 8 }); e.translate(0, 0, 2.415); if (s < 0) e.rotateY(PI).translate(0, 0, 4.86); put('black', e);
+    for (const [x, r] of [[.44, .042], [.62, .052]]) { const a = new THREE.TorusGeometry(r, .009, 8, 26); a.translate(x * s, .628, 2.45); put('drl', a); const c = new THREE.CircleGeometry(r * .62, 18); c.translate(x * s, .628, 2.449); put('head', c); }
+  }
+  bx('amber', .36, .016, .012, .7, .728, 2.446, { two: true, rz: .17 }); // far üstündeki kaş (sinyal)
+  bx('black', .82, .13, .03, 0, .34, 2.425); bx('black', .3, .17, .03, .67, .39, 2.42, { two: true }); bx('dark', .3, .012, .03, .67, .39, 2.432, { two: true }); bx('black', 1.7, .03, .1, 0, .245, 2.38);
+  // arka: bagaj dudağı, stoplar, difüzör, dört egzoz
+  bx('paint', 1.5, .03, .14, 0, 1.03, -2.33, { rx: .12 });
+  bx('red', .42, .13, .03, .68, .86, -2.415, { two: true }); bx('red', .2, .07, .03, .4, .89, -2.415, { two: true }); bx('chrome', .4, .018, .03, .67, .845, -2.424, { two: true }); bx('red', .03, .12, .22, .92, .86, -2.3, { two: true });
+  bx('black', 1.35, .15, .04, 0, .34, -2.4); for (const x of [-.24, -.08, .08, .24]) bx('dark', .015, .11, .06, x, .33, -2.42);
+  for (const x of [.5, .63]) for (const s of [-1, 1]) { const c = new THREE.CylinderGeometry(.05, .05, .14, 20, 1, true); c.rotateX(PI / 2); c.translate(x * s, .33, -2.45); put('chrome', c); const e = new THREE.CircleGeometry(.045, 18); e.rotateY(PI); e.translate(x * s, .33, -2.44); put('black', e); }
+  // tekerlek (x ekseni etrafında döner)
+  const W = {}, pw = (k, g) => (W[k] ||= []).push(g), cx = (r, w, x, n = 28) => { const c = new THREE.CylinderGeometry(r, r, w, n); c.rotateZ(PI / 2); c.translate(x, 0, 0); return c; };
+  pw('tire', cx(.4, .27, 0)); pw('black', cx(.31, .275, 0)); { const r = new THREE.TorusGeometry(.3, .014, 8, 32); r.rotateY(PI / 2); r.translate(.138, 0, 0); pw('chrome', r); }
+  for (let i = 0; i < 5; i++) for (const o of [-.13, .13]) { const b = new THREE.BoxGeometry(.03, .27, .034); b.translate(.142, .155, 0); b.rotateX(i / 5 * PI * 2 + o); pw('chrome', b); }
+  pw('chrome', cx(.055, .03, .145, 16));
+  const mg = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, mergeGeos(v)]));
+  const txt = (w, h, f) => std({ map: ctex(w, h, f), roughness: .4, transparent: true });
+  const logo = txt(128, 128, (g, s) => { const c = s / 2; g.fillStyle = '#e8e8ea'; g.beginPath(); g.arc(c, c, 63, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(c, c, 59, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 26px Arial'; g.textAlign = 'center'; g.fillText('B', 28, 38); g.fillText('M', c, 25); g.fillText('W', 100, 38); for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#fff' : '#1c69d4'; g.beginPath(); g.moveTo(c, c); g.arc(c, c, 34, i * PI / 2, (i + 1) * PI / 2); g.fill(); } });
+  const badge = txt(256, 64, (g, w, h) => { [['#5aa9e6', 0], ['#1c3f94', 16], ['#d8232a', 32]].forEach(([c, x]) => { g.fillStyle = c; g.beginPath(); g.moveTo(x + 14, 8); g.lineTo(x + 28, 8); g.lineTo(x + 14, 56); g.lineTo(x, 56); g.fill(); }); g.fillStyle = '#e8ebf0'; g.font = 'italic bold 60px Arial'; g.textBaseline = 'middle'; g.fillText('M5', 72, h / 2 + 3); });
+  const plate = txt(256, 56, (g, w, h) => { g.fillStyle = '#f4f4f2'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b3fa0'; g.fillRect(0, 0, 26, h); g.fillStyle = '#111'; g.font = 'bold 42px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('KÖFTE E60', w / 2 + 12, h / 2 + 3); });
+  const add2 = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+  const glow = ctex(64, 64, (g, s) => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.25, 'rgba(255,255,255,.35)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, s, s); });
+  const beamT = ctex(128, 256, (g, w, h) => { for (const x of [38, 90]) { const q = g.createRadialGradient(x, h, 4, x, h * .55, h * .5); q.addColorStop(0, 'rgba(235,242,255,.9)'); q.addColorStop(.5, 'rgba(225,235,255,.35)'); q.addColorStop(1, 'rgba(220,230,255,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = q; g.fillRect(0, 0, w, h); }
+    g.globalCompositeOperation = 'destination-in'; const m = g.createLinearGradient(0, 0, w, 0); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(.3, '#000'); m.addColorStop(.7, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = m; g.fillRect(0, 0, w, h); });
+  return e60G = { beam: basic({ map: beamT, opacity: .3, ...add2 }), gw: new THREE.SpriteMaterial({ map: glow, color: 0xdfeaff, opacity: .45, ...add2 }), gr: new THREE.SpriteMaterial({ map: glow, color: 0xff2010, opacity: .4, ...add2 }), body: mg(L0), wheel: mg(W), mat: { paint: std({ color: 0x0b4fb8, metalness: .5, roughness: .2 }), glass: std({ color: 0x0c1118, metalness: .6, roughness: .08 }), black: std({ color: 0x0c0c0e, roughness: .35 }), dark: std({ color: 0x3a3c42, metalness: .6, roughness: .4 }), chrome: M.chrome, tire: M.tire, red: M.redLight, head: M.headlight, drl: basic({ color: 0xe8f2ff }), amber: basic({ color: 0xff9a20 }) }, logo, badge, plate };
+}
+function makeE60() {
+  const P0 = e60Parts(), g = new THREE.Group(), wheels = [];
+  const add = (o, set) => { for (const [k, geo] of Object.entries(set)) { const m = new THREE.Mesh(geo, P0.mat[k]); m.castShadow = k === 'paint' || k === 'glass' || k === 'tire'; m.receiveShadow = true; o.add(m); } };
+  const body = new THREE.Group(); g.add(body); add(body, P0.body);
+  const tag = (m, w, h, x, y, z, back) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); if (back) p.rotation.y = PI; body.add(p); };
+  tag(P0.logo, .085, .085, 0, .755, 2.425); tag(P0.plate, .48, .1, 0, .46, 2.44); tag(P0.logo, .09, .09, 0, .955, -2.425, true); tag(P0.badge, .3, .075, -.62, .73, -2.428, true); tag(P0.plate, .48, .1, 0, .7, -2.428, true);
+  for (const x of [-1, 1]) for (const z of [-1.445, 1.445]) { const h = new THREE.Group(), w = new THREE.Group(); h.position.set(x * .8, .35, z); h.scale.setScalar(.875); if (x < 0) h.rotation.y = PI; h.add(w); add(w, P0.wheel); g.add(h); wheels.push([w, x]); }
+  // farların yola vuran ışığı, far ve stop parlaması
+  const beam = new THREE.Mesh(new THREE.PlaneGeometry(7, 15), P0.beam); beam.rotation.set(-PI / 2, 0, PI); beam.position.set(0, .06, 9.6); g.add(beam);
+  for (const s of [-1, 1]) for (const [m, z, y, k] of [[P0.gw, 2.56, .63, 1], [P0.gr, -2.54, .86, 1]]) { const q = new THREE.Sprite(m); q.position.set(s * .6, y, z); q.scale.setScalar(k); body.add(q); }
+  g.traverse(o => { o.userData.nohit = true; });
+  return { g, body, wheels };
+}
 let coneMat = null; // lambadan süzülen ışık
 function streetLight(x, z, ry, inten = 40) {
   prop(x, z, ry, .3, .3, g => {
@@ -55604,6 +55672,21 @@ function tone(type, f0, f1, dur, vol, delay = 0) {
   const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   o.connect(g).connect(master); o.start(t); o.stop(t + dur + .02);
 }
+// V10 motor sesi: her karede devir ve ses verilir; oyun durunca kendiliğinden susar
+function makeEngine() {
+  if (!AC) return null;
+  const out = AC.createGain(), lp = AC.createBiquadFilter(), am = AC.createGain(), ws = AC.createWaveShaper(); out.gain.value = 0; lp.type = 'lowpass'; lp.Q.value = 1.2; am.gain.value = .7;
+  ws.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2.6));
+  const osc = [['sawtooth', 1, .5], ['sawtooth', .5, .55], ['square', .25, .22], ['sawtooth', 1.503, .16]].map(([ty, k, v]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = ty; g.gain.value = v; o.connect(g).connect(am); o.start(); return [o, k]; });
+  const lope = AC.createOscillator(), lg = AC.createGain(); lg.gain.value = .16; lope.connect(lg).connect(am.gain); lope.start(); // hafif homurtu
+  const n = AC.createBufferSource(), nf = AC.createBiquadFilter(), ng = AC.createGain(); n.buffer = noiseBuf; n.loop = true; nf.type = 'bandpass'; nf.frequency.value = 900; ng.gain.value = .22; n.connect(nf).connect(ng).connect(am); n.start();
+  am.connect(ws).connect(lp).connect(out).connect(master);
+  return {
+    set(f, vol, load) { const t = AC.currentTime; for (const [o, k] of osc) o.frequency.setTargetAtTime(f * k, t, .03); lope.frequency.setTargetAtTime(f / 8, t, .03); nf.frequency.setTargetAtTime(f * 5, t, .05); lp.frequency.setTargetAtTime(350 + load * 2300, t, .05);
+      out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(vol, t, .04); out.gain.setTargetAtTime(0, t + .15, .08); },
+    stop() { const t = AC.currentTime; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t, .05); for (const o of [...osc.map(x => x[0]), lope, n]) o.stop(t + .4); setTimeout(() => out.disconnect(), 600); },
+  };
+}
 const SFX = {
   pistol: () => { nz(.3, 'lowpass', 2600, .9, .18); tone('sine', 160, 40, .15, .9); nz(.5, 'bandpass', 900, .25, .4, .5); },
   rifle: () => { nz(.25, 'lowpass', 3800, .75, .12); tone('triangle', 130, 45, .1, .6); nz(.35, 'bandpass', 1400, .2, .25, .6); },
@@ -55710,9 +55793,9 @@ function buildHouse() {
   for (const [w, d, x, z, ry] of [[32, 0, 0, 10.6, 0], [32, 0, 0, -10.6, PI], [21.2, 0, 16.6, 0, PI / 2], [21.2, 0, -16.6, 0, -PI / 2]]) {
     const m = plane(w, 14, fm, x, -7.05, z, { ry, nohit: true }); m.userData.nohit = true;
   }
-  floor(-120, 18, 120, 32, M.asphalt, -13.99, 5);
+  floor(-120, 18, 120, 35.5, M.asphalt, -13.99, 5);
   floor(-120, 12, 120, 18, M.sidewalk, -13.98, 2);
-  for (let x = -118; x < 120; x += 6) floor(x, 24.85, x + 3, 25.15, M.white, -13.97);
+  for (let x = -118; x < 120; x += 6) for (const z of [25, 30]) floor(x, z - .15, x + 3, z + .15, M.white, -13.97);
   for (const x of [-30, 0, 30]) {
     cyl(.1, .14, 6, M.darkMetal, x, -11, 17.6, { cast: false });
     box(.5, .12, .8, M.lampOn, x, -8.05, 18.4, { col: false, cast: false });
@@ -56308,6 +56391,7 @@ const muzzleLight = new THREE.PointLight(0xffb060, 0, 8, 2); camera.add(muzzleLi
 
 // ================= OYUN MANTIĞI =================
 function clearLevel() {
+  dropE60();
   if (L) { scene.remove(L); L.traverse(o => { if (o.geometry && o.geometry !== UNIT) o.geometry.dispose(); }); }
   for (const z of zombies) zRoot.remove(z.g);
   for (const f of friends) scene.remove(f.g);
@@ -56627,6 +56711,7 @@ const REACT = {
   boss: { ayse: [['Burak', 'O... AYŞE TEYZE Mİ?!']], kenan: [['Burak', 'Tablodaki adam! ZOMBİ KENAN canlandı!']], namik: [['Tuna', 'Namık Usta! Her şeyin sebebi o!']] },
   bossdead: [['Tuna', 'Yaşasın! Gördünüz mü onu?!'], ['Burak', 'Bunu okulda kimse inanmayacak!']],
   car: [['Burak', 'Şu arabadaki adam ne diyor ya?!'], ['Tuna', 'Kıyamet kopuyor, adam hâlâ teyp dinliyor!'], ['Burak', 'Abi zombiler var, kapat şu teybi!'], ['Tuna', 'Bu şarkı benim de favorim!']],
+  e60: [['Tuna', 'Oha! E60 geçti, sesi duydunuz mu?!'], ['Burak', 'Abi adam BMW ile kaçıyor, bizi de alsaydı ya!'], ['Tuna', 'Büyüyünce ben de E60 alacağım!'], ['Burak', 'Zombiler bile o arabaya yetişemez!']],
   heli: [['Burak', 'BABAM! Koşun koşun koşun!'], ['Tuna', 'Helikopter geldi, sarı halkaya!']],
   kill: [['Tuna', 'Seri katil Kerem!'], ['Burak', 'Kafadan! Kafadan!'], ['Tuna', 'Bir tane daha gitti!']],
   many: [['Tuna', 'Çok kalabalıklar, bomba at!'], ['Burak', 'Etrafımız sarıldı!']],
@@ -56634,16 +56719,46 @@ const REACT = {
 // --- 1. bölüm: caddeden geçen arabalar ---
 const SHOUT = 'ÇALIŞSANA TEYP!';
 const SHOUT_SAY = 'Çalışsana teyp!';
+// BMW E60: kendi şeridinden gelir, evin önünde gazı kökler
+let e60 = null;
+const GEARS = [0, 13, 21, 30, 40, 52];
+function dropE60() { if (!e60) return; if (e60.snd) e60.snd.stop(); if (e60.g.parent) e60.g.parent.remove(e60.g); e60 = null; }
+function updateE60(dt, T) {
+  if (!e60) {
+    T.e60 = (T.e60 ?? 7) - dt; if (T.e60 > 0) return;
+    T.e60 = rand(16, 28); e60 = { ...makeE60(), sp: 12, gear: 1, cut: 0, floor: false, snd: makeEngine(), sq: 0 };
+    e60.g.position.set(113, T.y, 33); e60.g.rotation.y = -PI / 2; L.add(e60.g);
+    spawnCar(T, 27, -1, { x: 108, sp: 13, color: 0xdddddd, shout: true, e60: true }); T.t = Math.max(T.t, 5); // BMW, bu araba teyp diye bağırırken yanından geçer
+  }
+  const c = e60, p = c.g.position, cam = camera.position;
+  if (!c.floor && p.x < 42) { c.floor = true; c.sq = 1.1; }
+  c.cut = Math.max(0, c.cut - dt); c.sq = Math.max(0, c.sq - dt);
+  const acc = c.floor && !c.cut ? 15 - c.sp * .17 : 0; c.sp = Math.min(51, c.sp + acc * dt); p.x -= c.sp * dt;
+  if (c.sp > GEARS[c.gear] && c.gear < 5) { c.gear++; c.cut = .13; const q = clamp(1.3 - cam.distanceTo(p) / 80, 0, 1); nz(.12, 'lowpass', 1500, .8 * q, .1); tone('sine', 120, 45, .1, .6 * q); exhaust(c); } // vites atarken pat
+  for (const [w, s] of c.wheels) w.rotation.x += s * c.sp / .35 * dt;
+  c.body.rotation.x += ((acc > 0 ? -.022 : .008) - c.body.rotation.x) * Math.min(1, dt * 6); // gaz verince arkaya çöker
+  if (c.sq > 0 && Math.random() < dt * 40) for (const z of [-.85, .85]) puff(new THREE.Vector3(p.x + 1.6, p.y + .25, p.z + z), puffTex, 0xb8b8bc, rand(.5, .9), new THREE.Vector3(rand(-1, 2), rand(.4, 1.1), rand(-.6, .6)), rand(.7, 1.2), .4);
+  if (c.snd) {
+    const d = cam.distanceTo(p), lo = GEARS[c.gear - 1] * .55, r = clamp((c.sp - lo) / (GEARS[c.gear] - lo), .15, 1), rev = !c.floor && p.x < 62 && p.x > 50 ? .5 * Math.abs(Math.sin((62 - p.x) * .55)) : 0; // gelirken iki kere gaz verir
+    const dop = 340 / (340 + c.sp * (p.x - cam.x) / d * -1);
+    c.snd.set((78 + clamp(r + rev, 0, 1) * 245) * dop, clamp(1.25 - d / 85, 0, 1) * (c.floor ? .42 : .2 + rev * .25) * (c.cut ? .35 : 1), c.floor ? .35 + r * .65 : .15 + rev);
+  }
+  if (p.x < -115) dropE60();
+}
+function exhaust(c) { const p = c.g.position; for (const z of [-.56, .56]) puff(new THREE.Vector3(p.x + 2.6, p.y + .33, p.z + z), fireTex, 0xffb060, .45, new THREE.Vector3(-c.sp * .7, .2, 0), .14, .95, true, 2); }
+function spawnCar(T, lz, dir, { x, color, ...o }) {
+  const g = new THREE.Group(); carBody(g, color ?? pick([0xb02020, 0x2a55a0, 0xdddddd, 0x222222, 0x8a6d2a, 0x2e7a4a, 0xd0a020]));
+  g.traverse(q => { q.userData.nohit = true; });
+  g.position.set(x, T.y, lz); g.rotation.y = dir * PI / 2; L.add(g);
+  T.cars.push({ g, dir, done: false, bub: null, bubT: 0, ...o });
+}
 function updateTraffic(dt) {
   const T = level.traffic; if (!T) return;
+  updateE60(dt, T);
   T.t -= dt;
   if (T.t <= 0) {
     T.t = rand(2.5, 6);
-    const [lz, dir] = pick(T.lanes);
-    const g = new THREE.Group(); carBody(g, pick([0xb02020, 0x2a55a0, 0xdddddd, 0x222222, 0x8a6d2a, 0x2e7a4a, 0xd0a020]));
-    g.traverse(o => { o.userData.nohit = true; });
-    g.position.set(-dir * 110, T.y, lz); g.rotation.y = dir * PI / 2; L.add(g);
-    T.cars.push({ g, dir, sp: rand(11, 17), shout: Math.random() < .45, done: false, bub: null, bubT: 0 });
+    const [lz, dir] = pick(T.lanes); spawnCar(T, lz, dir, { x: -dir * 110, sp: rand(11, 17), shout: Math.random() < .45 });
   }
   for (let i = T.cars.length - 1; i >= 0; i--) {
     const c = T.cars[i]; c.g.position.x += c.dir * c.sp * dt;
@@ -56659,7 +56774,7 @@ function shoutCar(c) {
   c.bub = s; c.bubT = 3.5;
   SFX.teyp(v); voiceLine('Araba', SHOUT_SAY, true, v);
   msg('🚗📢 ' + SHOUT, 3); if (state === 'play') unlock('teyp');
-  if (state === 'play' && Math.random() < .5) setTimeout(() => react('car'), 3200);
+  if (state === 'play' && (c.e60 || Math.random() < .5)) setTimeout(() => react(c.e60 ? 'e60' : 'car'), 3200);
 }
 
 function bubbleTex(text) {
@@ -57831,7 +57946,7 @@ P.x = -6; P.z = -6.5; P.yaw = 0; drawMiniBase();
 const hm0 = makeHeli(); heli = hm0; hm0.g.visible = false; L.add(hm0.g); bakeEnv();
 if (ONLY != null) { P.hp = 100; loadChapter(ONLY); } else if (TEST != null) { P.hp = 100; loadChapter(TEST); } else showSplash();
 loop();
-window.G = { scene, renderer, explode, toggleGfx, get LOW() { return LOW; }, realPass, WEAP, equip, openArm, closeArm, setAim(v) { rightDown = v; }, launchNuke, showCredits, camera, GUNS, throwBomb, get level() { return level; }, get friends() { return friends; }, get P() { return P; }, get zombies() { return zombies; }, loadChapter, spawnZombie, get state() { return state; }, set timeLeft(v) { timeLeft = v; }, W, fire, play, switchWeapon, playCut, endCut, get CS() { return CS; } };
+window.G = { makeE60, get e60() { return e60; }, scene, renderer, explode, toggleGfx, get LOW() { return LOW; }, realPass, WEAP, equip, openArm, closeArm, setAim(v) { rightDown = v; }, launchNuke, showCredits, camera, GUNS, throwBomb, get level() { return level; }, get friends() { return friends; }, get P() { return P; }, get zombies() { return zombies; }, loadChapter, spawnZombie, get state() { return state; }, set timeLeft(v) { timeLeft = v; }, W, fire, play, switchWeapon, playCut, endCut, get CS() { return CS; } };
 })();
 </script>
 </body>
