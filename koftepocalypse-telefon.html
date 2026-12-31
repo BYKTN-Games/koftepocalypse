@@ -56711,7 +56711,12 @@ function netControl(o) {
   if (o.t === 'oda') {
     NET.on = true; NET.id = num(o.id, 0, 3); NET.cl = NET.id > 0; NET.code = String(o.kod); NET.ids = [NET.id]; NET.game = false; NET.down = 0; NET.pend = null;
     $('hp').querySelector('.lbl').textContent = CHARS[NET.id].hud; menuLobby();
-  } else if (o.t === 'hata') netEnd(NET_ERR[o.m] || 'Bağlantı kurulamadı.');
+  } else if (o.t === 'hata') {
+    if (!NET.on && NET.inv && performance.now() < NET.inv.until && (o.m === 'yok' || o.m === 'ag')) { // davet eden mesaj uygulamasındayken oyunu uykuda olabilir, biraz bekleyip yeniden dene
+      const kod = NET.inv.kod, my = ++NET.tryN; NET.ws = null; netWait('Arkadaşının odası bekleniyor...'); setTimeout(() => { if (my === NET.tryN) netConnect({ t: 'gir', v: 1, kod }); }, 4000); return;
+    }
+    NET.inv = null; netEnd(NET_ERR[o.m] || 'Bağlantı kurulamadı.');
+  }
   else if (!NET.on || NET.cl) return;
   else if (o.t === 'geldi') { netRoster([...new Set([...NET.ids, o.id])].sort()); netSend({ t: 'r', ids: NET.ids }); if (NET.game) netSend({ t: 'l', c: chapter, s: NET.seed }, o.id); }
   else if (o.t === 'gitti') { netRoster(NET.ids.filter(i => i !== o.id)); netSend({ t: 'r', ids: NET.ids }); }
@@ -56727,9 +56732,30 @@ function netEnd(m) { // bağlantı bitti: menüye dön ve sebebini yaz
   const go = () => { $('arm').style.display = 'none'; showMenu(); menuNet(m); };
   if (CS) { CS.onEnd = go; if (!CS.ending) endCut(); } else if (was || st !== 'menu') go(); else menuNet(m);
 }
+// --- davet linki: ...#oda=123456 ile açılan oyun doğrudan o odaya girer ---
+const NET_SITE = 'https://byktn-games.github.io/koftepocalypse/koftepocalypse-telefon.html';
+const netLink = () => NET_SITE + '#oda=' + NET.code.replace(/\D/g, '');
+const netInvCode = () => { const m = /^#oda=(\d{6})$/.exec(location.hash); return m ? m[1] : ''; };
+function netInvite() {
+  const kod = netInvCode(); if (!kod) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  NET.inv = { kod, until: performance.now() + 75000 }; netConnect({ t: 'gir', v: 1, kod });
+}
+addEventListener('hashchange', () => { if (state === 'menu' && !NET.on) netInvite(); });
+async function netShare(b) {
+  const url = netLink(), sm = b.querySelector('small');
+  if (TOUCH && navigator.share) try { await navigator.share({ title: 'Köftepocalypse', text: 'Köftepocalypse odama katıl!', url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; } catch (e) {
+    const x = document.createElement('textarea'); x.value = url; x.style.cssText = 'position:fixed;left:0;top:0;opacity:0'; document.body.appendChild(x); x.select(); // eski yol: tahta gibi izin verilmeyen yerlerde
+    try { ok = document.execCommand('copy'); } catch (er) {} x.remove();
+  }
+  if (sm) { sm.style.wordBreak = 'break-all'; sm.textContent = ok ? "✔ Kopyalandı! WhatsApp'a yapıştır" : 'Kopyalanamadı, arkadaşına kodu söyle: ' + NET.code; }
+}
+function netWait(m) { $('mcard').innerHTML = `<h3>🌐 ONLINE</h3><p class="nmsg">${m}</p><div class="mfoot">İnternet gerekir, biraz sürebilir.</div><button class="back" data-a="n:leave">VAZGEÇ</button>`; }
 function netConnect(first) {
   netReset(); const my = NET.tryN, t0 = performance.now();
-  $('mcard').innerHTML = `<h3>🌐 ONLINE</h3><p class="nmsg">Bağlanıyor...</p><div class="mfoot">İnternet gerekir, biraz sürebilir.</div><button class="back" data-a="n:leave">VAZGEÇ</button>`;
+  netWait('Bağlanıyor...');
   const go = () => {
     if (my !== NET.tryN) return;
     let w, open = false; try { w = NET_URL ? new WebSocket(NET_URL) : peerLink(first); } catch (e) { return menuNet('Bağlantı kurulamadı.'); }
@@ -56750,7 +56776,7 @@ setInterval(() => { if (NET.ws && NET.ws.readyState === 1) NET.ws.send('.'); }, 
 
 // --- online menüsü ---
 function menuNet(m) {
-  $('mcard').innerHTML = `<h3>🌐 ONLINE OYNA</h3>${m ? '<p class="nmsg"></p>' : ''}<div class="mbtns"><button data-a="n:host" class="pri">ODA KUR<small>Kodu arkadaşlarına söyle, en fazla 4 kişi</small></button><button data-a="n:join">ODAYA KATIL<small>Arkadaşının söylediği kodu gir</small></button></div><div class="mfoot">Kodu sadece tanıdığın arkadaşlarına ver.</div><button class="back" data-a="back">GERİ</button>`;
+  $('mcard').innerHTML = `<h3>🌐 ONLINE OYNA</h3>${m ? '<p class="nmsg"></p>' : ''}<div class="mbtns"><button data-a="n:host" class="pri">ODA KUR<small>Linki arkadaşlarına at, dokunup girsinler</small></button><button data-a="n:join">ODAYA KATIL<small>Arkadaşının söylediği kodu gir</small></button></div><div class="mfoot">Linki ve kodu sadece tanıdığın arkadaşlarına ver.</div><button class="back" data-a="back">GERİ</button>`;
   if (m) $('mcard').querySelector('.nmsg').textContent = m;
 }
 function menuJoin() {
@@ -56766,15 +56792,17 @@ function netDigit(d) {
 function menuLobby() {
   let h = `<h3 id="netLobby">ODA KODU</h3><div class="nkod">${NET.code.replace(/\D/g, '')}</div><div class="nlist">` + CHARS.map((c, i) => `<span class="${NET.ids.includes(i) ? 'on' : ''}">${NET.ids.includes(i) ? c.name + (i === NET.id ? ' (sen)' : '') : 'boş'}</span>`).join('') + `</div><div class="mbtns">`;
   if (NET.cl) h += `<p class="nmsg">Oda kurucusunun başlatması bekleniyor...</p>`;
-  else h += `<button data-a="n:chap">${CHAPTERS[NET.ch].name}<small>Bölümü değiştirmek için dokun</small></button><button data-a="n:start" class="pri">BAŞLAT<small>${NET.ids.length} oyuncu hazır · sonradan da katılabilirler</small></button>`;
+  else h += `<button data-a="n:share">🔗 DAVET LİNKİ GÖNDER<small>Arkadaşın dokununca odaya girer</small></button><button data-a="n:chap">${CHAPTERS[NET.ch].name}<small>Bölümü değiştirmek için dokun</small></button><button data-a="n:start" class="pri">BAŞLAT<small>${NET.ids.length} oyuncu hazır · sonradan da katılabilirler</small></button>`;
   $('mcard').innerHTML = h + `</div><button class="back" data-a="n:leave">ODADAN ÇIK</button>`;
 }
 function netMenu(a, b) {
+  if (a === 'host' || a === 'join') NET.inv = null;
   if (a === 'host') netConnect({ t: 'kur', v: 1 });
   else if (a === 'join') { NET.typed = ''; menuJoin(); }
   else if (a === 'd') netDigit(b.dataset.d);
   else if (a === 'menu') menuNet();
-  else if (a === 'leave') { netReset(); menuNet(); }
+  else if (a === 'leave') { NET.inv = null; netReset(); menuNet(); }
+  else if (a === 'share') netShare(b);
   else if (a === 'chap') { NET.ch = (NET.ch + 1) % CHAPTERS.length; menuLobby(); }
   else if (a === 'start' && NET.on && !NET.cl) { score = 0; W.bombs = 1; W.ayran = 0; P.hp = 100; NET.game = true; hideMenu(); loadChapter(NET.ch); }
 }
@@ -58177,7 +58205,7 @@ $('ovGun').addEventListener('click', e => { e.stopPropagation(); initAudio(); op
 function showSplash() {
   state = 'splash'; $('hud').style.display = 'none'; $('ov').style.display = 'none';
   const s = $('splash');
-  $('spGo').textContent = TOUCH ? 'Başlamak için dokun' : 'Başlamak için tıkla';
+  $('spGo').textContent = netInvCode() ? 'Odaya katılmak için ' + (TOUCH ? 'dokun' : 'tıkla') : TOUCH ? 'Başlamak için dokun' : 'Başlamak için tıkla';
   const dr = $('spDrips'); dr.innerHTML = '';
   for (let i = 0; i < 16; i++) { const d = document.createElement('i'); d.style.left = (4 + i * 6 + Math.random() * 3) + '%'; d.style.setProperty('--h', (25 + Math.random() * 90) + 'px'); d.style.animationDelay = (3.8 + Math.random() * .8) + 's'; d.style.width = (5 + Math.random() * 7) + 'px'; dr.appendChild(d); }
   s.querySelectorAll('.z,.k').forEach(e => e.remove());
@@ -58190,7 +58218,7 @@ function showSplash() {
     if (done) return; done = true; clearTimeout(slam);
     initAudio(); tone('sawtooth', 110, 55, .5, .25); nz(.5, 'lowpass', 900, .4, .4);
     s.classList.add('out'); setTimeout(() => { s.style.display = 'none'; s.classList.remove('run', 'shake', 'out'); }, 650);
-    showMenu();
+    showMenu(); netInvite();
     const n = new Date().getHours(); if (n < 5) unlock('night');
   };
   s.addEventListener('pointerdown', end, { once: true });
